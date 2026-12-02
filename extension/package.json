@@ -62,7 +62,7 @@
       },
       {
         "command": "devmind.syncNow",
-        "title": "DevMind: Sync with Project Brain",
+        "title": "DevMind: Trigger Sync Now",
         "category": "DevMind"
       },
       {
@@ -159,7 +159,7 @@
       },
       {
         "view": "devmind.views.sync",
-        "contents": "DevMind operates in privacy-first mode (ADR-022).\nSource code stays local unless explicit consent is provided.\n[Review Privacy Ledger](command:devmind.showWhatLeaves)"
+        "contents": "DevMind operates in privacy-first mode (ADR-022).\nSource code stays local unless explicit consent is provided.\n[Trigger Sync Now](command:devmind.syncNow)\n[Review Privacy Ledger](command:devmind.showWhatLeaves)"
       },
       {
         "view": "devmind.views.database",
