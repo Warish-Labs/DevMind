@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import socket
+import ssl
 import time
 from collections.abc import Coroutine
 from typing import Any
@@ -54,36 +55,36 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
     embed_queue = f"{prefix}embed"
     analysis_queue = f"{prefix}analysis"
 
-    app.conf.update(
-        broker_url=settings.redis_url,
-        result_backend=settings.redis_url,
-        broker_transport_options={
+    celery_conf: dict[str, Any] = {
+        "broker_url": settings.redis_url,
+        "result_backend": settings.redis_url,
+        "broker_transport_options": {
             "global_keyprefix": prefix,
             "visibility_timeout": 3600,  # Greater than max task duration to prevent duplicate delivery (docs/10 §9)
         },
-        result_backend_transport_options={"global_keyprefix": prefix},
-        task_default_queue=default_queue,
-        task_queues=(
+        "result_backend_transport_options": {"global_keyprefix": prefix},
+        "task_default_queue": default_queue,
+        "task_queues": (
             Queue(default_queue, routing_key="default"),
             Queue(ingest_queue, routing_key="ingest"),
             Queue(embed_queue, routing_key="embed"),
             Queue(analysis_queue, routing_key="analysis"),
         ),
-        task_routes={
+        "task_routes": {
             "devmind.ingest_*": {"queue": ingest_queue},
             "devmind.embed_*": {"queue": embed_queue},
             "devmind.analysis_*": {"queue": analysis_queue},
             "devmind.*": {"queue": default_queue},
         },
-        task_serializer="json",
-        result_serializer="json",
-        accept_content=["json"],
-        task_acks_late=True,  # Return message to queue on worker loss (docs/10 §9)
-        task_reject_on_worker_lost=True,
-        worker_prefetch_multiplier=1,  # Low prefetch to prevent head-of-line blocking on long tasks
-        timezone="UTC",
-        enable_utc=True,
-        beat_schedule={
+        "task_serializer": "json",
+        "result_serializer": "json",
+        "accept_content": ["json"],
+        "task_acks_late": True,  # Return message to queue on worker loss (docs/10 §9)
+        "task_reject_on_worker_lost": True,
+        "worker_prefetch_multiplier": 1,  # Low prefetch to prevent head-of-line blocking on long tasks
+        "timezone": "UTC",
+        "enable_utc": True,
+        "beat_schedule": {
             "devmind.enqueuer_sweep": {
                 "task": "devmind.enqueuer_sweep",
                 "schedule": 60.0,
@@ -97,7 +98,13 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
                 "schedule": 30.0,
             },
         },
-    )
+    }
+    if settings.redis_url.startswith("rediss://") and "ssl_cert_reqs" not in settings.redis_url:
+        ssl_options = {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+        celery_conf["broker_use_ssl"] = ssl_options
+        celery_conf["redis_backend_use_ssl"] = ssl_options
+
+    app.conf.update(celery_conf)
 
     @app.task(name="devmind.ping")
     def ping() -> str:

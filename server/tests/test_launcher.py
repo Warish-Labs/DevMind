@@ -31,6 +31,21 @@ def test_celery_app_prefix_isolation() -> None:
     assert app.conf.timezone == "UTC"
 
 
+def test_celery_app_rediss_ssl_configuration() -> None:
+    """Verify rediss:// URLs automatically configure Celery SSL cert requirements."""
+    import ssl
+
+    settings = Settings(
+        redis_key_prefix="dm:",
+        redis_url="rediss://default:secret@example.upstash.io:6379",
+    )
+    app = create_celery_app(settings)
+
+    assert app.conf.broker_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+    assert app.conf.redis_backend_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+    assert app.backend.as_uri().startswith("rediss://")
+
+
 def test_advisory_lock_migration_baseline() -> None:
     """Verify pre-M2 baseline migration check under advisory lock."""
     settings = Settings()

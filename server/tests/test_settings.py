@@ -1,5 +1,7 @@
 """Tests for configuration settings validation."""
 
+import pytest
+
 from app.core.settings import Settings
 
 
@@ -38,3 +40,27 @@ def test_settings_environment_modes() -> None:
 
     test = Settings(env="test")
     assert test.is_test is True
+
+
+def test_settings_redis_url_empty_alias_fallthrough(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Empty DEVMIND_REDIS_URL should fall through to REDIS_URL before defaulting to localhost."""
+    monkeypatch.setenv("DEVMIND_REDIS_URL", "")
+    monkeypatch.setenv("REDIS_URL", "rediss://default:secret@example.upstash.io:6379")
+    monkeypatch.delenv("UPSTASH_REDIS_URL", raising=False)
+
+    settings = Settings(env="production")
+    assert settings.redis_url == "rediss://default:secret@example.upstash.io:6379"
+
+
+def test_settings_redis_url_strips_quotes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Surrounding quotes in DEVMIND_REDIS_URL should be stripped."""
+    monkeypatch.setenv("DEVMIND_REDIS_URL", '"rediss://default:secret@example.upstash.io:6379"')
+
+    settings = Settings(env="production")
+    assert settings.redis_url == "rediss://default:secret@example.upstash.io:6379"
+
+
+def test_settings_redis_url_rejects_http_rest_url() -> None:
+    """HTTP/HTTPS Upstash REST URLs should be rejected with a clear error."""
+    with pytest.raises(ValueError, match="standard Redis protocol"):
+        Settings(env="production", redis_url="https://example.upstash.io")
