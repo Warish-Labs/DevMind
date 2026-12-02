@@ -40,7 +40,9 @@ class Settings(BaseSettings):
     # Redis URL (Upstash Redis or local, docs/10 §11)
     redis_url: str = Field(
         default="redis://localhost:6379/0",
-        validation_alias=AliasChoices("DEVMIND_REDIS_URL", "REDIS_URL", "UPSTASH_REDIS_URL"),
+        validation_alias=AliasChoices(
+            "DEVMIND_REDIS_URL", "REDIS_URL", "UPSTASH_REDIS_URL", "UPSTASH_REDIS_TLS_URL"
+        ),
     )
 
     # Rate Limiting & Idempotency (docs/03 §10, docs/07 §11)
@@ -206,7 +208,12 @@ class Settings(BaseSettings):
         if not val:
             # If the highest-priority env var (e.g. DEVMIND_REDIS_URL) was set to "",
             # fall through to the remaining alias env vars before defaulting to localhost.
-            for env_name in ("DEVMIND_REDIS_URL", "REDIS_URL", "UPSTASH_REDIS_URL"):
+            for env_name in (
+                "DEVMIND_REDIS_URL",
+                "REDIS_URL",
+                "UPSTASH_REDIS_URL",
+                "UPSTASH_REDIS_TLS_URL",
+            ):
                 candidate = _clean(os.getenv(env_name))
                 if candidate:
                     val = candidate

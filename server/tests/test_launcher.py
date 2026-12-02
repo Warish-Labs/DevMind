@@ -44,6 +44,8 @@ def test_celery_app_rediss_ssl_configuration() -> None:
     assert app.conf.broker_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}
     assert app.conf.redis_backend_use_ssl == {"ssl_cert_reqs": ssl.CERT_REQUIRED}
     assert app.backend.as_uri().startswith("rediss://")
+    assert "celerybeat-schedule" in app.conf.beat_schedule_filename
+    assert not app.conf.beat_schedule_filename.startswith("/app/")
 
 
 def test_advisory_lock_migration_baseline() -> None:
