@@ -207,10 +207,12 @@ def launch(
         redis_target,
     )
     if settings.is_production and redis_host in ("localhost", "127.0.0.1"):
+        redis_env_keys = sorted(k for k in os.environ if "REDIS" in k.upper())
         logger.warning(
             "Production environment is configured with localhost Redis (%s); "
-            "verify DEVMIND_REDIS_URL is set and non-empty",
+            "verify DEVMIND_REDIS_URL is set and non-empty (detected REDIS env keys: %s)",
             redis_target,
+            redis_env_keys,
         )
 
     # 1. Run migrations under advisory lock

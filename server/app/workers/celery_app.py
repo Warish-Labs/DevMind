@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import socket
 import ssl
+import tempfile
 import time
 from collections.abc import Coroutine
 from typing import Any
@@ -84,6 +86,7 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
         "worker_prefetch_multiplier": 1,  # Low prefetch to prevent head-of-line blocking on long tasks
         "timezone": "UTC",
         "enable_utc": True,
+        "beat_schedule_filename": os.path.join(tempfile.gettempdir(), "celerybeat-schedule"),
         "beat_schedule": {
             "devmind.enqueuer_sweep": {
                 "task": "devmind.enqueuer_sweep",
