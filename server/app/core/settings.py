@@ -194,9 +194,25 @@ class Settings(BaseSettings):
     @field_validator("redis_url", mode="before")
     @classmethod
     def validate_redis_url(cls, value: str | None) -> str:
-        if not value:
+        def _clean(raw: str | None) -> str:
+            if not raw:
+                return ""
+            cleaned = raw.strip()
+            if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ("'", '"'):
+                cleaned = cleaned[1:-1].strip()
+            return cleaned
+
+        val = _clean(value)
+        if not val:
+            # If the highest-priority env var (e.g. DEVMIND_REDIS_URL) was set to "",
+            # fall through to the remaining alias env vars before defaulting to localhost.
+            for env_name in ("DEVMIND_REDIS_URL", "REDIS_URL", "UPSTASH_REDIS_URL"):
+                candidate = _clean(os.getenv(env_name))
+                if candidate:
+                    val = candidate
+                    break
+        if not val:
             return "redis://localhost:6379/0"
-        val = value.strip()
         if val.startswith("http://") or val.startswith("https://"):
             raise ValueError(
                 "DevMind requires standard Redis protocol ('redis://' or 'rediss://' for Upstash TLS), "

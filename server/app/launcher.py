@@ -190,14 +190,28 @@ def launch(
         except ValueError:
             pass
 
+    from urllib.parse import urlsplit
+
+    parsed_redis = urlsplit(settings.redis_url)
+    redis_host = parsed_redis.hostname or "unknown"
+    redis_port = f":{parsed_redis.port}" if parsed_redis.port else ""
+    redis_target = f"{parsed_redis.scheme}://{redis_host}{redis_port}"
+
     setup_logging(log_level=settings.log_level)
     logger.info(
-        "DevMind launcher starting (run_mode=%s, env=%s, port=%d, redis_prefix=%s)",
+        "DevMind launcher starting (run_mode=%s, env=%s, port=%d, redis_prefix=%s, redis_target=%s)",
         settings.run_mode,
         settings.env,
         port,
         settings.redis_key_prefix,
+        redis_target,
     )
+    if settings.is_production and redis_host in ("localhost", "127.0.0.1"):
+        logger.warning(
+            "Production environment is configured with localhost Redis (%s); "
+            "verify DEVMIND_REDIS_URL is set and non-empty",
+            redis_target,
+        )
 
     # 1. Run migrations under advisory lock
     run_migrations_with_advisory_lock(settings)
