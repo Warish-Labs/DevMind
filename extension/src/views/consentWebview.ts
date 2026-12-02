@@ -41,7 +41,7 @@ export function computeCanonicalPayload(payload: ConsentPreviewPayload): string 
       .sort()
       .reduce(
         (acc, k) => {
-          acc[k] = payload.redactionCounts[k];
+          acc[k] = payload.redactionCounts[k] ?? 0;
           return acc;
         },
         {} as Record<string, number>

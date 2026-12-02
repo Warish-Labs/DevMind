@@ -270,7 +270,7 @@ export function DevMindCursor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden select-none"
     >
       {/* Evidence Node Core Dot (8px, --signal) */}
       <div

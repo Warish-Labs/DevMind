@@ -248,7 +248,9 @@ describe("Extension Sync Log (Milestone M9-07, docs/06 §9, §11.3, §13)", () =
       expect(actionsGroup).toBeDefined();
 
       const actions = await provider.getChildren(actionsGroup);
-      expect(actions.length).toBe(4);
+      expect(actions.length).toBe(6);
+      expect(actions.some((a) => a.command?.command === "devmind.signIn")).toBe(true);
+      expect(actions.some((a) => a.command?.command === "devmind.linkProject")).toBe(true);
       expect(actions.some((a) => a.command?.command === "devmind.showSyncLog")).toBe(true);
       expect(actions.some((a) => a.command?.command === "devmind.clearSyncLog")).toBe(true);
     });

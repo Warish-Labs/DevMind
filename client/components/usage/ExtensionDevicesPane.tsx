@@ -241,21 +241,29 @@ export function ExtensionDevicesPane({
         <div className="space-y-4 py-2 font-mono text-xs">
           <div className="p-3 rounded bg-[var(--bg-1)] border border-[var(--line-1)] space-y-2">
             <div className="text-[var(--signal)] font-semibold">
-              Step 1: Open VS Code Command Palette
+              Step 1: 1-Click Connect or Manual Sign In
             </div>
             <p className="text-[var(--fg-2)] text-[11px]">
-              Press{" "}
+              Use the 1-click button below, or press{" "}
               <kbd className="px-1 py-0.5 rounded bg-[var(--bg-2)] text-[var(--fg-0)]">
                 Ctrl+Shift+P
               </kbd>{" "}
-              or{" "}
+              /{" "}
               <kbd className="px-1 py-0.5 rounded bg-[var(--bg-2)] text-[var(--fg-0)]">
                 Cmd+Shift+P
               </kbd>{" "}
-              and run:
+              in VS Code and run:
             </p>
-            <div className="px-2 py-1 rounded bg-[var(--bg-0)] text-[var(--fg-0)] font-bold">
-              DevMind: Connect to Web Workspace
+            <div className="space-y-1">
+              <div className="px-2 py-1 rounded bg-[var(--bg-0)] text-[var(--fg-0)] font-bold">
+                1. DevMind: Sign In
+              </div>
+              <div className="px-2 py-1 rounded bg-[var(--bg-0)] text-[var(--fg-0)] font-bold">
+                2. DevMind: Link Workspace to Project
+              </div>
+              <div className="px-2 py-1 rounded bg-[var(--bg-0)] text-[var(--fg-0)] font-bold">
+                3. DevMind: Trigger Sync Now
+              </div>
             </div>
           </div>
 

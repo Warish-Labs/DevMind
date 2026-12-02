@@ -1,10 +1,24 @@
 "use client";
 
-import React from "react";
-import { ClerkProvider } from "@clerk/nextjs";
+import React, { useEffect } from "react";
+import { ClerkProvider, useAuth } from "@clerk/nextjs";
+import { setApiTokenProvider } from "@/lib/api";
 
 interface AuthProviderProps {
   children: React.ReactNode;
+}
+
+function ClerkTokenBridge() {
+  const { getToken } = useAuth();
+
+  useEffect(() => {
+    setApiTokenProvider(() => getToken());
+    return () => {
+      setApiTokenProvider(undefined);
+    };
+  }, [getToken]);
+
+  return null;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
@@ -28,6 +42,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         },
       }}
     >
+      <ClerkTokenBridge />
       {children}
     </ClerkProvider>
   );
