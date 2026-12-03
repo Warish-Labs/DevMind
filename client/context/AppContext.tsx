@@ -114,20 +114,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const data = await apiClient.listWorkspaces();
       if (data && data.length > 0) {
         setWorkspaces(data);
-        if (!currentWorkspace || !data.some((w) => w.id === currentWorkspace.id)) {
-          setCurrentWorkspace(data[0]);
-        }
+        setCurrentWorkspace((prev) =>
+          !prev || !data.some((w) => w.id === prev.id) ? data[0] : prev
+        );
       }
     } catch {
       // Graceful fallback to initial default workspaces
     }
-  }, [currentWorkspace]);
+  }, []);
 
   const refreshProjects = useCallback(async () => {
     if (!currentWorkspace) return;
     try {
       const data = await apiClient.listWorkspaceProjects(currentWorkspace.id);
-      if (data && data.length > 0) {
+      if (Array.isArray(data)) {
         const enriched: ProjectWithStats[] = data.map((p, idx) => ({
           ...p,
           findingsSummary:
@@ -137,14 +137,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           lastScanAt: new Date().toISOString(),
         }));
         setProjects(enriched);
-        if (!currentProject || !enriched.some((p) => p.id === currentProject.id)) {
-          setCurrentProject(enriched[0]);
-        }
+        setCurrentProject((prev) =>
+          !prev || !enriched.some((p) => p.id === prev.id) ? (enriched[0] ?? null) : prev
+        );
       }
     } catch {
       // Graceful fallback to initial default projects
     }
-  }, [currentWorkspace, currentProject]);
+  }, [currentWorkspace]);
 
   const createProject = useCallback(
     async (req: { name: string; slug?: string; sync_mode?: string }): Promise<ProjectWithStats> => {
@@ -211,6 +211,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [currentProject]
   );
+
+  // Load real workspaces/projects on mount and when auth token bridge becomes ready
+  useEffect(() => {
+    let active = true;
+    const loadWorkspaces = async () => {
+      try {
+        const data = await apiClient.listWorkspaces();
+        if (active && data && data.length > 0) {
+          setWorkspaces(data);
+          setCurrentWorkspace((prev) =>
+            !prev || !data.some((w) => w.id === prev.id) ? data[0] : prev
+          );
+        }
+      } catch {
+        // Graceful fallback to initial default workspaces
+      }
+    };
+    void loadWorkspaces();
+    const onAuthReady = () => {
+      void loadWorkspaces();
+    };
+    window.addEventListener("devmind:auth-ready", onAuthReady);
+    return () => {
+      active = false;
+      window.removeEventListener("devmind:auth-ready", onAuthReady);
+    };
+  }, []);
+
+  useEffect(() => {
+    const wsId = currentWorkspace?.id;
+    if (!wsId) return;
+    let active = true;
+    const loadProjects = async () => {
+      try {
+        const data = await apiClient.listWorkspaceProjects(wsId);
+        if (active && Array.isArray(data)) {
+          const enriched: ProjectWithStats[] = data.map((p, idx) => ({
+            ...p,
+            findingsSummary:
+              idx === 0
+                ? { critical: 0, high: 2, medium: 5, low: 1 }
+                : { critical: 0, high: 0, medium: 2, low: 0 },
+            lastScanAt: new Date().toISOString(),
+          }));
+          setProjects(enriched);
+          setCurrentProject((prev) =>
+            !prev || !enriched.some((p) => p.id === prev.id) ? (enriched[0] ?? null) : prev
+          );
+        }
+      } catch {
+        // Graceful fallback to initial default projects
+      }
+    };
+    void loadProjects();
+    return () => {
+      active = false;
+    };
+  }, [currentWorkspace?.id]);
 
   // Keyboard shortcut listener for Command Palette (Cmd+K / Ctrl+K)
   useEffect(() => {

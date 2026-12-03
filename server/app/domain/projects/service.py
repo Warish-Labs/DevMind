@@ -88,6 +88,15 @@ class ProjectService:
             default_branch=default_branch,
         )
 
+        # Grant creator explicit maintainer membership so they retain project:delete
+        if isinstance(ctx, AuthContext) and ctx.user_id is not None:
+            await self.repo.add_member(
+                ctx,
+                project_id=project.id,
+                user_id=ctx.user_id,
+                role="maintainer",
+            )
+
         await self.audit_repo.record(
             ctx,
             workspace_id=workspace_id,

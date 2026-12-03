@@ -13,6 +13,7 @@ function ClerkTokenBridge() {
 
   useEffect(() => {
     setApiTokenProvider(() => getToken());
+    window.dispatchEvent(new CustomEvent("devmind:auth-ready"));
     return () => {
       setApiTokenProvider(undefined);
     };
