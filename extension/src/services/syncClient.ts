@@ -139,9 +139,13 @@ export class SyncClient {
     };
 
     try {
-      // 2. Prepare manifest records
+      // 2. Prepare manifest records (exclude credential/unhashed files per ADR-047 & backend 64-char SHA-256 schema)
       const allRecords = manifestStore.getAllRecords();
-      const filesPayload = allRecords.map((r) => ({
+      const syncableRecords = allRecords.filter(
+        (r) =>
+          r.parseStatus === "ok" && typeof r.contentHash === "string" && r.contentHash.length === 64
+      );
+      const filesPayload = syncableRecords.map((r) => ({
         path: r.relativePath,
         content_hash: r.contentHash,
         size_bytes: r.size,
@@ -404,7 +408,7 @@ export class SyncClient {
       }
 
       // 8. Update manifest sync receipts and save store
-      for (const rec of allRecords) {
+      for (const rec of syncableRecords) {
         manifestStore.markSynced(rec.relativePath, rec.contentHash);
       }
       await manifestStore.save();

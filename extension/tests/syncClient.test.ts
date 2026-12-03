@@ -57,7 +57,8 @@ describe("SyncClient (M4-09)", () => {
       expiresIn: 3600,
     });
 
-    // 2. Add files to manifest
+    // 2. Add files to manifest (including a path-only credential file with empty hash)
+    const validHash = "a".repeat(64);
     manifestStore.recordFile(
       {
         relativePath: "src/index.ts",
@@ -69,8 +70,24 @@ describe("SyncClient (M4-09)", () => {
         status: "ok",
         isCredential: false,
       },
-      "hash123",
+      validHash,
       1,
+      0,
+      []
+    );
+    manifestStore.recordFile(
+      {
+        relativePath: ".env.local",
+        absolutePath: path.join(tempDir, ".env.local"),
+        size: 42,
+        mtimeMs: 1000,
+        languageTier: 0,
+        languageId: "plaintext",
+        status: "skipped_credential",
+        isCredential: true,
+      },
+      "",
+      0,
       0,
       []
     );
@@ -203,7 +220,10 @@ describe("SyncClient (M4-09)", () => {
 
     // Verify manifest record marked as synced
     const record = manifestStore.getRecord("src/index.ts");
-    expect(record?.lastSyncedHash).toBe("hash123");
+    const diffReq = requests.find((r) => r.url.includes("/manifest/diff"));
+    expect(diffReq?.body.files).toHaveLength(1);
+    expect(diffReq?.body.files[0].path).toBe("src/index.ts");
+    expect(record?.lastSyncedHash).toBe("a".repeat(64));
   });
 
   it("recovers automatically from 409 sync.stale_base by re-diffing cleanly", async () => {
@@ -225,7 +245,7 @@ describe("SyncClient (M4-09)", () => {
         status: "ok",
         isCredential: false,
       },
-      "hash123",
+      "a".repeat(64),
       1,
       0,
       []
@@ -313,7 +333,7 @@ describe("SyncClient (M4-09)", () => {
         status: "ok",
         isCredential: false,
       },
-      "hash123",
+      "a".repeat(64),
       1,
       0,
       []

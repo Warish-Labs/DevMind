@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,8 @@ interface ProjectPurgeManagerProps {
 }
 
 export function ProjectPurgeManager({ projectId }: ProjectPurgeManagerProps) {
-  const { currentProject, setCurrentProject, setSyncMode } = useApp();
+  const router = useRouter();
+  const { currentProject, setCurrentProject, setSyncMode, deleteProject } = useApp();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [typedSlug, setTypedSlug] = useState("");
@@ -26,8 +28,41 @@ export function ProjectPurgeManager({ projectId }: ProjectPurgeManagerProps) {
   );
   const [copiedHash, setCopiedHash] = useState(false);
 
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteTypedSlug, setDeleteTypedSlug] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const projectSlug = currentProject?.slug || projectId;
   const isSlugMatched = typedSlug.trim() === projectSlug;
+  const isDeleteSlugMatched = deleteTypedSlug.trim() === projectSlug;
+
+  const handleOpenDeleteDialog = () => {
+    setDeleteTypedSlug("");
+    setDeleteError(null);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleExecuteDelete = async () => {
+    if (!isDeleteSlugMatched) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      if (deleteProject) {
+        await deleteProject(projectId);
+      } else {
+        await apiClient.deleteProject(projectId);
+      }
+      setIsDeleteDialogOpen(false);
+      router.push("/projects");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to delete project.";
+      setDeleteError(msg);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleOpenDialog = () => {
     setTypedSlug("");
@@ -348,6 +383,97 @@ export function ProjectPurgeManager({ projectId }: ProjectPurgeManagerProps) {
               onClick={handleExecutePurge}
             >
               {isPurging ? "Purging Stores..." : "I Understand the Consequences, Purge Data"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Delete Project Card */}
+      <Card
+        className="border-[var(--danger)]/50 bg-[rgba(255,107,94,0.03)] font-mono text-xs"
+        data-testid="project-delete-card"
+      >
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-[var(--danger)] font-bold tracking-wider uppercase">
+              Permanent Removal
+            </span>
+          </div>
+          <CardTitle className="text-base font-semibold text-[var(--danger)] mt-1">
+            Delete Project
+          </CardTitle>
+          <CardDescription className="text-xs text-[var(--fg-1)] leading-relaxed">
+            Removes this project from your workspace and archives its configuration, findings, and
+            metadata. Consider purging cloud data above first if you need a cryptographic
+            verification report.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="pt-2 border-t border-[var(--line-1)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-[11px] text-[var(--fg-2)]">
+              Requires Project Maintainer or Admin permissions
+            </span>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={handleOpenDeleteDialog}
+              aria-label="Delete Project"
+            >
+              Delete Project...
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Delete Project Confirmation Dialog */}
+      <Dialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => {
+          if (!isDeleting) setIsDeleteDialogOpen(false);
+        }}
+        title="Confirm Project Deletion"
+        description="This will remove the project from your workspace. This action cannot be undone from the UI."
+      >
+        <div className="space-y-4 py-2 font-mono text-xs">
+          {deleteError && (
+            <div className="p-2.5 rounded-[var(--radius-sm)] border border-[var(--danger)] bg-[rgba(255,107,94,0.08)] text-[var(--danger)]">
+              {deleteError}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="confirm-delete-slug-input" className="text-[var(--fg-1)] block">
+              To confirm, type{" "}
+              <strong className="text-[var(--danger)] select-all">{projectSlug}</strong> below:
+            </label>
+            <input
+              id="confirm-delete-slug-input"
+              type="text"
+              value={deleteTypedSlug}
+              onChange={(e) => setDeleteTypedSlug(e.target.value)}
+              placeholder={projectSlug}
+              className="w-full h-9 px-3 rounded-[var(--radius-control)] bg-[var(--bg-0)] border border-[var(--line-2)] text-[var(--fg-0)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--danger)]"
+              autoComplete="off"
+              disabled={isDeleting}
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--line-1)]">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={!isDeleteSlugMatched || isDeleting}
+              onClick={handleExecuteDelete}
+            >
+              {isDeleting ? "Deleting Project..." : "Delete Project Permanently"}
             </Button>
           </div>
         </div>

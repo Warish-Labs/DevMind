@@ -211,6 +211,8 @@ export class SyncViewProvider implements vscode.TreeDataProvider<SyncTreeItem> {
 
     if (element instanceof SyncActionsGroupTreeItem) {
       return [
+        new SyncActionTreeItem("Sign In to DevMind", "devmind.signIn", "key"),
+        new SyncActionTreeItem("Link Workspace to Project", "devmind.linkProject", "link"),
         new SyncActionTreeItem("Review What Leaves Machine", "devmind.showWhatLeaves", "eye"),
         new SyncActionTreeItem("Trigger Sync Now", "devmind.syncNow", "cloud-upload"),
         new SyncActionTreeItem("View Sync History & Log", "devmind.showSyncLog", "output"),
