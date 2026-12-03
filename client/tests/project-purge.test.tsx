@@ -80,4 +80,11 @@ describe("ProjectPurgeManager Component (Screen S-10, docs/11, M9-03)", () => {
     expect(html).toContain("metadata_only");
     expect(html).toContain("Project Maintainer or Admin permissions");
   });
+
+  it("renders Delete Project card and button", () => {
+    const html = renderToString(<ProjectPurgeManager projectId="proj-123" />);
+
+    expect(html).toContain("Delete Project");
+    expect(html).toContain("Delete Project...");
+  });
 });

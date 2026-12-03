@@ -41,6 +41,7 @@ export interface AppContextType {
     slug?: string;
     sync_mode?: string;
   }) => Promise<ProjectWithStats>;
+  deleteProject?: (projectId: string) => Promise<void>;
 }
 
 const DEFAULT_WORKSPACE: WorkspaceResponse = {
@@ -197,6 +198,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [currentWorkspace]
   );
 
+  const deleteProject = useCallback(
+    async (projectId: string): Promise<void> => {
+      await apiClient.deleteProject(projectId);
+      setProjects((prev) => {
+        const remaining = prev.filter((p) => p.id !== projectId);
+        if (currentProject?.id === projectId) {
+          setCurrentProject(remaining[0] ?? null);
+        }
+        return remaining;
+      });
+    },
+    [currentProject]
+  );
+
   // Keyboard shortcut listener for Command Palette (Cmd+K / Ctrl+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -231,6 +246,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refreshWorkspaces,
       refreshProjects,
       createProject,
+      deleteProject,
     }),
     [
       workspaces,
@@ -247,6 +263,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refreshWorkspaces,
       refreshProjects,
       createProject,
+      deleteProject,
     ]
   );
 

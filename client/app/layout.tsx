@@ -147,9 +147,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--bg-0)] text-[var(--fg-0)] selection:bg-[var(--signal)] selection:text-[var(--bg-0)]">
-        {/* Custom Evidence Node Cursor (Fine pointer desktop only) */}
-        <DevMindCursor />
-
         {/* Accessible Skip Link */}
         <a
           href="#main-content"
@@ -172,6 +169,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
           </Suspense>
         </AuthProvider>
+
+        {/* Custom Evidence Node Cursor rendered last to stay above all modals/overlays */}
+        <DevMindCursor />
       </body>
     </html>
   );

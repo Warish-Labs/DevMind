@@ -955,14 +955,16 @@ class BrainRepository(BaseRepository):
             )
             threads_count = (await self.session.execute(agent_runs_count_stmt)).scalar() or 0
             if scope == "all":
-                await self.session.execute(
-                    text("DELETE FROM langgraph.checkpoint_writes WHERE thread_id LIKE :prefix"),
-                    {"prefix": thread_prefix},
-                )
-                await self.session.execute(
-                    text("DELETE FROM langgraph.checkpoints WHERE thread_id LIKE :prefix"),
-                    {"prefix": thread_prefix},
-                )
+                # Use a SAVEPOINT so missing langgraph schema/tables don't abort the outer transaction
+                async with self.session.begin_nested():
+                    await self.session.execute(
+                        text("DELETE FROM langgraph.checkpoint_writes WHERE thread_id LIKE :prefix"),
+                        {"prefix": thread_prefix},
+                    )
+                    await self.session.execute(
+                        text("DELETE FROM langgraph.checkpoints WHERE thread_id LIKE :prefix"),
+                        {"prefix": thread_prefix},
+                    )
         except Exception:
             pass
 
